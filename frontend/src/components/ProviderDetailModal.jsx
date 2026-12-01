@@ -33,6 +33,7 @@ function ProviderDetailModal({ isOpen, provider, onClose, onProviderUpdated }) {
     }
 
     const percentageVal = Number(percentage);
+    console.log("Handle Submit: ", !Number.isFinite(percentageVal))
     if (!Number.isFinite(percentageVal) || percentageVal <= 0 || percentageVal > 100) {
       setError("El porcentaje debe ser mayor a 0 y menor o igual a 100.");
       return;

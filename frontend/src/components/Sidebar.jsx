@@ -9,7 +9,7 @@ import { getProfile, getOrganization } from "../services/users";
 import { useState, useEffect } from "react";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", icon: AiOutlineDashboard, view: "dashboard" },
+  { to: "/admin", label: "Dashboard", icon: AiOutlineDashboard, view: "dashboard" },
   { to: "/inventory", label: "Inventario", icon: FiBox, view: "inventory" },
   { to: "/providers", label: "Proveedores", icon: FiBox, view: "providers" },
   { to: "/sales", label: "Ventas", icon: FiTrendingUp, view: "ventas" },

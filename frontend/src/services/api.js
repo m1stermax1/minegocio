@@ -31,6 +31,31 @@ export async function fetchInventory(page, limit, selectedProdiver, all = false,
   return response;
 }
 
+export async function fetchStorefrontProducts(page = 1, limit = 12, searchQuery = "") {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (searchQuery.trim()) params.set("query", searchQuery.trim());
+  const response = await api.get(`/storefront?${params}`);
+  return response.data;
+}
+
+export async function fetchStorefrontProduct(id) {
+  const response = await api.get(`/storefront/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
+export async function fetchStorefrontPaymentDetails() {
+  const response = await api.get("/storefront/payment-details");
+  return response.data;
+}
+
+export async function createStorefrontMercadoPagoPreference(items) {
+  const response = await api.post("/storefront/checkout/mercadopago", { items });
+  return response.data;
+}
+
 //para traer productos de tienda nube
 // export async function fetchTienaNubeInventory() {
 //
@@ -80,7 +105,6 @@ export async function addProvider(
   bankalias = "",
   percentage = 60,
 ) {
-  console.log("pase por el add provider");
   const response = await api.post("/providers/add", {
     getOrganizationId,
     nombre,

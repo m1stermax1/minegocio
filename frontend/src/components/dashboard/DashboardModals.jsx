@@ -24,7 +24,6 @@ export default function DashboardModals({
   setShowCloseDayModal,
 }) {
 
-  console.log("Inventario", inventory)
   return (
     <>
       <ProvidersFormModal

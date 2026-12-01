@@ -41,10 +41,16 @@ router.post("/add", async (req, res) => {
   try {
     const { getOrganizationId, nombre, apellido, telefono, bankalias, percentage } =
       req.body;
+
     const percentageValue = Number(percentage);
-    if (typeof percentage !== 'string' || percentage.trim() === '' || 
-    Number.isNaN(parseFloat(percentage)) || parseFloat(percentage) <= 0 || 
-    parseFloat(percentage) > 100) {
+    if ( 
+    Number.isNaN(percentageValue) || percentageValue <= 0 || 
+    percentageValue > 100) {
+    console.log("percentage: ", percentage)
+    console.log("percentageValue: ", percentageValue)
+    console.log("Is nan?: ", Number.isNaN(parseFloat(percentageValue)))
+    console.log("<= 0?: ", parseFloat(percentageValue) <= 0)
+    console.log("> 100?: ", parseFloat(percentageValue) > 100)
       return res.status(400).json({
         success: false,
         error: "El porcentaje debe ser mayor a 0 y menor o igual a 100.",

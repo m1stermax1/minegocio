@@ -44,7 +44,6 @@ export function useDashboard(refresh) {
         salesItems,
       } = await getDashboardData();
 
-      console.log("Providers", providers);
 
       setStats({
         totalItems: dashboardData?.totalItems ?? 0,

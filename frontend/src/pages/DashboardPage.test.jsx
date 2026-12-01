@@ -73,6 +73,9 @@ import { getProfile } from '../services/users.js';
 
 import DashboardPage from './DashboardPage.jsx';
 
+import { addProvider } from '../services/api.js';
+import ProvidersFormModal from '../components/ProvidersFormModal.jsx';
+
 const makeStockItem = (id) => ({
   id,
   barcode: `INV-${id}`,
@@ -191,5 +194,73 @@ describe('DashboardPage', () => {
     await waitFor(() => {
       expect(screen.getByText('60')).toBeInTheDocument();
     });
+  });
+});
+
+describe('Formulario de Alta de Proveedoras', () => {
+  const mockOnClose = vi.fn();
+  const mockOnProviderAdded = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Simulamos respuesta exitosa del backend
+    addProvider.mockResolvedValue({
+      data: { id: 'prov-new', first_name: 'Laura', last_name: 'Gómez' },
+    });
+  });
+
+  it('completa los campos y envía los datos correctamente a addProvider', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ProvidersFormModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProviderAdded={mockOnProviderAdded}
+      />
+    );
+
+    // 2. Completamos los inputs (ajustá los placeholders o roles según tu JSX)
+    await user.type(screen.getByPlaceholderText(/nombre/i), 'Laura');
+    await user.type(screen.getByPlaceholderText(/apellido/i), 'Gómez');
+    await user.type(screen.getByPlaceholderText(/teléfono/i), '1155556666');
+    await user.type(screen.getByPlaceholderText(/comisión/i), '50');
+    await user.type(screen.getByPlaceholderText(/alias|cbu/i), 'laura.gomez.mp');
+
+    // 3. Hacemos clic en el botón de enviar
+    await user.click(screen.getByRole('button', { name: /guardar|agregar/i }));
+
+    // 4. Verificamos que addProvider recibió el payload exacto
+    await waitFor(() => {
+      expect(addProvider).toHaveBeenCalledTimes(1);
+      expect(addProvider).toHaveBeenCalledWith(
+        expect.objectContaining({
+          first_name: 'Laura',
+          last_name: 'Gómez',
+          phone: '1155556666',
+          commission: 50, // O '50' si lo mandás como string
+        })
+      );
+    });
+
+    // 5. Verificamos que se ejecutaron los callbacks de cierre/refresco
+    expect(mockOnProviderAdded).toHaveBeenCalled();
+  });
+
+  it('muestra error y NO llama a la API si faltan campos obligatorios', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ProvidersFormModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProviderAdded={mockOnProviderAdded}
+      />
+    );
+
+    // Intentamos guardar sin llenar nada
+    await user.click(screen.getByRole('button', { name: /guardar|agregar/i }));
+
+    expect(addProvider).not.toHaveBeenCalled();
   });
 });

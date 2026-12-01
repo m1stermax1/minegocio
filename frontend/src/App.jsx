@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import { getProfile } from "./services/users.js";
+import StorefrontPage from "./pages/StorefrontPage.jsx";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -44,16 +45,22 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+      <Route path="/" element={<StorefrontPage />} />
+      <Route path="/producto/:id" element={<StorefrontPage />} />
+      <Route path="/login" element={user ? <Navigate to="/admin" replace /> : <Login />} />
 
       <Route
         path="/register"
-        element={user ? <Navigate to="/" /> : <Register />}
+        element={user ? <Navigate to="/admin" replace /> : <Register />}
       />
 
       <Route
-        path="/"
-        element={user ? <DashboardPage /> : <Navigate to="/login" />}
+        path="/admin"
+        element={user ? <DashboardPage /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/dashboard"
+        element={user ? <DashboardPage /> : <Navigate to="/login" replace />}
       />
 
       <Route

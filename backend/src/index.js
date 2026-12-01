@@ -11,6 +11,7 @@ import paymentsRoutes from "./routes/paymentsRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import invoicesRoutes from "./routes/invoicesRoutes.js";
 import profilesRoutes from "./routes/profilesRoutes.js"
+import storefrontRoutes from "./routes/storefrontRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +39,7 @@ app.use(
 app.use(express.json());
 app.use("/barcodes", express.static(path.join(__dirname, "..", "barcodes")));
 app.use("/api/auth", authRoutes);
+app.use("/storefront", storefrontRoutes);
 app.use("/providers", providersRoutes);
 app.use("/inventory", inventoryRoutes); 
 app.use("/sales", salesRoutes);

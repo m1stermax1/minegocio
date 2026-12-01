@@ -34,24 +34,24 @@ export async function getProviders(
   return { data: data ?? [], count: count ?? 0 };
 }
 
-export async function addNewProvider(nombre, apellido, telefono, bankalias = '') {
-  //   const { sheets, spreadsheetId } = await getSheetsClient();
+// export async function addNewProvider(nombre, apellido, telefono, bankalias = '', percentage) {
+//   //   const { sheets, spreadsheetId } = await getSheetsClient();
 
-  const values = [[nombre, apellido, telefono, bankalias]];
+//   const values = [[nombre, apellido, telefono, bankalias, percentage]];
 
-  try {
-    // await sheets.spreadsheets.values.append({
-    //   spreadsheetId,
-    //   range: 'proveedoras maxi!A:D',
-    //   valueInputOption: 'RAW',
-    //   requestBody: { values },
-    // });
+//   try {
+//     // await sheets.spreadsheets.values.append({
+//     //   spreadsheetId,
+//     //   range: 'proveedoras maxi!A:D',
+//     //   valueInputOption: 'RAW',
+//     //   requestBody: { values },
+//     // });
 
-    return { success: true, nombre, apellido, telefono, bankalias };
-  } catch (err) {
-    throw new Error(`Failed to add provider: ${err.message}`);
-  }
-}
+//     return { success: true, nombre, apellido, telefono, bankalias, percentage };
+//   } catch (err) {
+//     throw new Error(`Failed to add provider: ${err.message}`);
+//   }
+// }
 
 
 export async function deleteProviders(ids, organizationId, alsoDeleteItems = false) {
@@ -96,14 +96,16 @@ export async function deleteProviders(ids, organizationId, alsoDeleteItems = fal
 }
 
 export async function updateProvider(id, organizationId, updateData) {
+
   try {
+      console.log("Data", updateData)
     const payload = {};
     if (updateData.first_name !== undefined) payload.first_name = updateData.first_name.trim();
     if (updateData.last_name !== undefined) payload.last_name = updateData.last_name.trim();
     if (updateData.phone !== undefined) payload.phone = updateData.phone.trim();
     if (updateData.bankalias !== undefined) payload.bankalias = updateData.bankalias.trim();
-    if (updateData.percentage !== undefined) {
-      const p = Number(updateData.percentage);
+    if (updateData.percentageValue !== undefined) {
+      const p = Number(updateData.percentageValue);
       if (!Number.isFinite(p) || p <= 0 || p > 100) {
         return { success: false, error: "El porcentaje debe ser mayor a 0 y menor o igual a 100." };
       }
