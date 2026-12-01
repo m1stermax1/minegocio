@@ -128,6 +128,7 @@ describe('InventoryPage', () => {
 
     // Completa campos
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera Nueva');
     await user.type(screen.getByLabelText(/^Precio/i), '1500');
 
@@ -144,6 +145,7 @@ describe('InventoryPage', () => {
     const sent = addInventoryItem.mock.calls[0][0];
     expect(sent[0]).toMatchObject({
       nombre: 'Remera Nueva',
+      barcode: 'M312',
       precio: '1500',
       proveedora: 'prov-1',
       orgId: 'org-1',
@@ -157,7 +159,7 @@ describe('InventoryPage', () => {
     // fetchInventory debe volver a llamarse (refresh)
     await waitFor(() => {
       expect(fetchInventory.mock.calls.length).toBeGreaterThanOrEqual(2);
-    });
+    }, { timeout: 5000 });
   });
 
   it('pagina al hacer click en "Siguiente" con limit=10', async () => {

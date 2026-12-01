@@ -16,6 +16,9 @@ export default function CloseDayModal({ isOpen, onClose, stats, onClosed }) {
         total_sold: stats?.totalSold || 0,
         total_local: stats?.totalProfitToday || 0,
         total_providers: stats?.businessProfit || 0,
+        cash_products: stats?.paymentBreakdown?.efectivo || [],
+        transfer_products: stats?.paymentBreakdown?.transferencia || [],
+        card_products: stats?.paymentBreakdown?.tarjeta || [],
       };
 
       await insertSafeRecord(payload);
@@ -42,6 +45,9 @@ export default function CloseDayModal({ isOpen, onClose, stats, onClosed }) {
           <p>Total vendido: $ {Number(stats?.totalSold || 0).toLocaleString("es-AR")}</p>
           <p>Total para local: $ {Number(stats?.totalProfitToday || 0).toLocaleString("es-AR")}</p>
           <p>Total para proveedoras: $ {Number(stats?.businessProfit || 0).toLocaleString("es-AR")}</p>
+          <p>Productos en efectivo: {stats?.paymentBreakdown?.efectivo?.length || 0}</p>
+          <p>Productos por transferencia: {stats?.paymentBreakdown?.transferencia?.length || 0}</p>
+          <p>Productos con tarjeta: {stats?.paymentBreakdown?.tarjeta?.length || 0}</p>
           <p style={{ marginTop: "1rem", fontWeight: 600 }}>¿Estás segura de que querés cerrar el día?</p>
         </div>
         <div className="modal-footer" style={{ display: "flex", gap: "0.5rem" }}>

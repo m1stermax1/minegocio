@@ -144,8 +144,9 @@ export async function fetchSales(page = 1, limit = 10, all = false) {
   return response.data;
 }
 
-export async function fetchSalesItems() {
-  const response = await api.get("/sales/sales-items");
+export async function fetchSalesItems(page = 1, limit = 20) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const response = await api.get(`/sales/sales-items?${params}`);
   return response.data;
 }
 
@@ -160,11 +161,10 @@ export async function createSale(payload) {
   return response.data;
 }
 
-// export async function printBarcode(barcode) {
-//   console.log("Barcode", barcode)
-//   const response = await api.post("/inventory/print-barcode", {barcode: barcode});
-//   return response;
-// }
+export async function printBarcode(barcode) {
+  const response = await api.post("/inventory/print-barcode", { barcode });
+  return response;
+}
 
 export async function printLabel(item) {
   const response = await api.post("/inventory/print-jobs", {productId: item?.id})

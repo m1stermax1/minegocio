@@ -16,6 +16,7 @@ import {
   countItemsForPeriod,
   averageSaleAmountForPeriod,
   topProductsForPeriod,
+  groupTodaySalesByPaymentMethod,
 } from "../utils/dashboardCalculations";
 
 export function useDashboard(refresh) {
@@ -55,6 +56,7 @@ export function useDashboard(refresh) {
         ),
         totalProfitToday: calculateTodayTotal(salesData?.data || []),
         businessProfit: calculateBusinessProfit(salesItems?.data || []),
+        paymentBreakdown: groupTodaySalesByPaymentMethod(salesItems?.data || []),
         // breakdowns
         today: {
           total: calculateTodayTotal(salesData?.data || []),

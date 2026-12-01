@@ -99,7 +99,14 @@ router.post("/add", async (req, res) => {
         .eq("organization_id", orgId)
         .maybeSingle();
 
-      if (!providerError && providerData?.percentage != null) {
+      if (providerError) throw providerError;
+      if (!providerData) {
+        return res.status(400).json({
+          success: false,
+          error: "No se encontró la proveedora para este pago.",
+        });
+      }
+      if (providerData.percentage != null) {
         providerPercentage = Number(providerData.percentage);
       }
     }
@@ -132,6 +139,7 @@ router.post("/add", async (req, res) => {
         organization_id: orgId,
         provider_id: providerId,
         total_amount: totalAmount,
+        provider_percentage: providerPercentage,
         payment_date: new Date().toISOString(),
         profile_id: profile,
       })

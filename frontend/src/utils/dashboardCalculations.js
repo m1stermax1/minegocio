@@ -17,6 +17,53 @@ export function calculateTodayTotal(sales) {
   );
 }
 
+export function groupTodaySalesByPaymentMethod(salesItems, now = new Date()) {
+  const products = {
+    efectivo: [],
+    transferencia: [],
+    tarjeta: [],
+  };
+  const cardMethods = new Set(["tarjeta", "card", "credito", "crédito", "debito", "débito"]);
+
+  (salesItems || []).forEach((item) => {
+    const dateValue = item.created_at || item.sale_date || item.date;
+    if (!dateValue) return;
+
+    const saleDate = new Date(dateValue);
+    if (
+      Number.isNaN(saleDate.getTime()) ||
+      saleDate.getFullYear() !== now.getFullYear() ||
+      saleDate.getMonth() !== now.getMonth() ||
+      saleDate.getDate() !== now.getDate()
+    ) {
+      return;
+    }
+
+    const paymentMethod = String(item.payment_method || "").trim().toLowerCase();
+    const bucket = cardMethods.has(paymentMethod)
+      ? "tarjeta"
+      : paymentMethod === "transferencia"
+        ? "transferencia"
+        : paymentMethod === "efectivo"
+          ? "efectivo"
+          : null;
+    if (!bucket) return;
+
+    const quantity = Number(item.quantity) || 1;
+    const unitPrice = Number(item.unit_price) || 0;
+    const discount = bucket === "efectivo" ? 0.9 : bucket === "transferencia" ? 0.95 : 1;
+    products[bucket].push({
+      product_id: item.product_id,
+      description: item.description || "Producto",
+      quantity,
+      unit_price: unitPrice,
+      total: unitPrice * quantity * discount,
+    });
+  });
+
+  return products;
+}
+
 export function calculateMonthlyTotal(sales) {
   const now = new Date();
 

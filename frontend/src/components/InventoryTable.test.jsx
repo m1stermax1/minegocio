@@ -55,27 +55,30 @@ describe('InventoryTable', () => {
       barcodes: [{ codigo: 'INV-0001', url: '/barcodes/INV-0001.svg' }],
     });
     const ref = { current: null };
-    render(<InventoryTable ref={ref} items={[{ id: 1, codigo: '100', descripcion: 'Producto X', precio: 10, proveedora: 'Proveedor Z', estado: 'en stock' }]} loading={false} onItemAdded={vi.fn()} providers={[{ id: 1, nombre: 'Proveedor Z' }]} />);
+    render(<InventoryTable ref={ref} items={[{ id: 1, codigo: '100', descripcion: 'Producto X', precio: 10, proveedora: 'Proveedor Z', estado: 'en stock' }]} loading={false} onItemAdded={vi.fn()} providers={{ data: [{ id: 'prov-z', first_name: 'Proveedor', last_name: 'Z' }] }} />);
 
     await act(async () => {
       ref.current.openAddItemModal();
     });
 
-    const nombreInput = await screen.findByLabelText('Nombre del producto');
+    const codigoInput = await screen.findByLabelText('Código del producto');
+    const nombreInput = screen.getByLabelText('Nombre del producto');
     const precioInput = screen.getByLabelText('Precio');
     const proveedoraInput = screen.getByLabelText('Proveedora');
-    const submitButton = screen.getByRole('button', { name: /Agregar 1 item/i });
+    const submitButton = screen.getByRole('button', { name: /Guardar y enviar/i });
 
+    await userEvent.type(codigoInput, 'M312');
     await userEvent.type(nombreInput, 'Nuevo Producto');
     await userEvent.type(precioInput, '2000');
-    await userEvent.type(proveedoraInput, 'Proveedor Z');
+    await userEvent.selectOptions(proveedoraInput, 'prov-z');
     await userEvent.click(submitButton);
 
     expect(addInventoryItem).toHaveBeenCalledWith([
       {
         nombre: 'Nuevo Producto',
+        barcode: 'M312',
         precio: 2000,
-        proveedora: 'Proveedor Z',
+        proveedora: 'prov-z',
       },
     ]);
 

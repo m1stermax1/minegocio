@@ -52,13 +52,16 @@ export default function SalesModal({
 
   const efectivoTotal = totalAmount * 0.9;
   const transferenciaTotal = totalAmount * 0.95;
+  const tarjetaTotal = totalAmount;
 
   const selectedTotal =
     paymentMethod === "efectivo"
       ? efectivoTotal
       : paymentMethod === "transferencia"
         ? transferenciaTotal
-        : totalAmount;
+        : paymentMethod === "tarjeta"
+          ? tarjetaTotal
+          : totalAmount;
 
   const getProviderPercentage = (item) => {
     const fromItem = Number(item?.provider_percentage ?? item?.percentage ?? 0);
@@ -145,10 +148,6 @@ export default function SalesModal({
         paymethod: paymentMethod,
       });
 
-      selectedItems.forEach((element) => {
-        updateInventoryRowStatus(element?.id, element?.status);
-      });
-
       for (const element of selectedItems) {
         if (!element?.profile_id) {
           const providerPercentage = getProviderPercentage(element);
@@ -173,6 +172,12 @@ export default function SalesModal({
           total_amout: selectedTotal,
         });
       }
+
+      await Promise.all(
+        selectedItems.map((element) =>
+          updateInventoryRowStatus(element?.id, element?.status),
+        ),
+      );
 
       setSelectedItems([]);
       setPaymentMethod("");
@@ -434,6 +439,18 @@ export default function SalesModal({
                   <p className="price-card-label">📲 Transferencia</p>
                   <p className="price-card-value">{formatPrice(transferenciaTotal)}</p>
                   <p className="price-card-discount">5% de desc. · genera factura</p>
+                </button>
+
+                {/* Tarjeta */}
+                <button
+                  type="button"
+                  className={`price-card ${paymentMethod === "tarjeta" ? "is-selected" : ""}`}
+                  onClick={() => handlePriceCardClick("tarjeta")}
+                  aria-pressed={paymentMethod === "tarjeta"}
+                >
+                  <p className="price-card-label">💳 Tarjeta</p>
+                  <p className="price-card-value">{formatPrice(tarjetaTotal)}</p>
+                  <p className="price-card-discount">Sin descuento</p>
                 </button>
 
                 {/* Total a cobrar destacado */}

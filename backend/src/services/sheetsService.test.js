@@ -284,7 +284,7 @@ describe('sheetsService', () => {
     });
   });
 
-  it('genera un codigo de barra por cada item agregado', async () => {
+  it('guarda el código de barra enviado para cada item agregado', async () => {
     mockValuesGet.mockResolvedValueOnce({
       data: {
         values: [
@@ -296,22 +296,22 @@ describe('sheetsService', () => {
     mockValuesUpdate.mockResolvedValueOnce({});
 
     const items = [
-      { nombre: 'Item A', precio: 100, proveedora: 'P1' },
-      { nombre: 'Item B', precio: 200, proveedora: 'P2' },
+      { codigo: 'M312', nombre: 'Item A', precio: 100, proveedora: 'P1' },
+      { codigo: 'M313', nombre: 'Item B', precio: 200, proveedora: 'P2' },
     ];
 
     const result = await appendInventoryItems(items);
 
     expect(result.generatedBarcodes).toHaveLength(2);
-    expect(result.generatedBarcodes[0].codigo).toMatch(/^INV-/);
-    expect(result.generatedBarcodes[1].codigo).toMatch(/^INV-/);
+    expect(result.generatedBarcodes[0].codigo).toBe('M312');
+    expect(result.generatedBarcodes[1].codigo).toBe('M313');
     expect(mockValuesUpdate).toHaveBeenCalledTimes(1);
 
     const updateCall = mockValuesUpdate.mock.calls[0][0];
     expect(updateCall.range).toBe('LOCAL MAXI!A2:M3');
     expect(updateCall.requestBody.values).toHaveLength(2);
     expect(updateCall.requestBody.values[0]).toEqual([
-      expect.any(String),
+      'M312',
       'Item A',
       '100',
       '0',
@@ -326,7 +326,7 @@ describe('sheetsService', () => {
       'en stock',
     ]);
     expect(updateCall.requestBody.values[1]).toEqual([
-      expect.any(String),
+      'M313',
       'Item B',
       '200',
       '0',
@@ -340,5 +340,12 @@ describe('sheetsService', () => {
       expect.any(String),
       'en stock',
     ]);
+  });
+
+  it('rechaza items sin código antes de escribir en Google Sheets', async () => {
+    await expect(
+      appendInventoryItems([{ nombre: 'Item A', precio: 100 }]),
+    ).rejects.toThrow('Cada producto debe tener un código.');
+    expect(mockValuesUpdate).not.toHaveBeenCalled();
   });
 });

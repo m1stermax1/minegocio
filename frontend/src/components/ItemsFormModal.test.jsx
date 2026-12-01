@@ -45,6 +45,7 @@ const renderModal = (overrides = {}) => {
 describe('ItemsFormModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
     // jsdom no implementa window.open por defecto
     global.window.open = vi.fn();
     fetchProviders.mockResolvedValue(providersData);
@@ -80,6 +81,7 @@ describe('ItemsFormModal', () => {
     renderModal();
     const user = userEvent.setup();
 
+    await user.type(screen.getByLabelText(/Código del producto/i), 'OWN-1');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
     await user.type(screen.getByLabelText(/^Precio/i), '1500');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
@@ -93,6 +95,7 @@ describe('ItemsFormModal', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       nombre: 'Remera',
+      barcode: 'OWN-1',
       precio: '1500',
       proveedora: null,
       profile_id: 'me',
@@ -105,6 +108,7 @@ describe('ItemsFormModal', () => {
     const user = userEvent.setup();
 
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera azul');
     await user.type(screen.getByLabelText(/^Precio/i), '1500');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
@@ -121,8 +125,60 @@ describe('ItemsFormModal', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       nombre: 'Remera azul',
+      barcode: 'M312',
       precio: '1500',
       proveedora: 'prov-1',
+      profile_id: null,
+    });
+  });
+
+  it('requiere el código de producto antes de agregarlo a la lista', async () => {
+    renderModal();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
+    await user.type(screen.getByLabelText(/^Precio/i), '1500');
+    await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
+
+    expect(await screen.findByText(/Código, nombre y precio son obligatorios/i)).toBeInTheDocument();
+    expect(screen.queryByText('Remera')).not.toBeInTheDocument();
+  });
+
+  it('importa código, descripción, precio y proveedora desde las columnas del Sheet', async () => {
+    addInventoryItem.mockResolvedValue({ barcodes: [] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        json: vi.fn().mockResolvedValue([
+          {
+            Código: 'M312',
+            Descripción: 'Remera azul',
+            Precio: '1,5',
+            'Nombre de proveedora': 'Maria Garcia',
+          },
+        ]),
+      }),
+    );
+
+    renderModal();
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText(/URL del Google Sheet/i),
+      'https://docs.google.com/spreadsheets/d/sheet-id/edit',
+    );
+    await user.click(screen.getByRole('button', { name: /Guardar y Enviar por WhatsApp/i }));
+
+    await waitFor(() => {
+      expect(addInventoryItem).toHaveBeenCalledWith([
+        expect.objectContaining({
+          barcode: 'M312',
+          nombre: 'Remera azul',
+          precio: 1500,
+          proveedora: 'prov-1',
+          providerName: 'María García',
+          profile_id: null,
+        }),
+      ]);
     });
   });
 
@@ -136,6 +192,7 @@ describe('ItemsFormModal', () => {
     const user = userEvent.setup();
 
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
     await user.type(screen.getByLabelText(/^Precio/i), '2000');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
@@ -159,6 +216,7 @@ describe('ItemsFormModal', () => {
 
     await user.click(screen.getByLabelText(/Imprimir etiquetas al guardar/i));
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
     await user.type(screen.getByLabelText(/^Precio/i), '2000');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
@@ -180,6 +238,7 @@ describe('ItemsFormModal', () => {
     const user = userEvent.setup();
 
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
     await user.type(screen.getByLabelText(/^Precio/i), '2000');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));
@@ -198,6 +257,7 @@ describe('ItemsFormModal', () => {
     const user = userEvent.setup();
 
     await user.selectOptions(screen.getByLabelText(/Proveedora/i), 'prov-1');
+    await user.type(screen.getByLabelText(/Código del producto/i), 'M312');
     await user.type(screen.getByLabelText(/Nombre del Producto/i), 'Remera');
     await user.type(screen.getByLabelText(/^Precio/i), '2000');
     await user.click(screen.getByRole('button', { name: /Agregar a la lista/i }));

@@ -11,8 +11,8 @@ export async function getDashboardData() {
     await Promise.all([
       fetchDashboardCounts(),
       fetchProviders(1, 10, true),
-      fetchSales(),
-      fetchSalesItems(),
+      fetchSales(1, 1000, true),
+      fetchSalesItems(1, 1000),
     ]);
 
   return {

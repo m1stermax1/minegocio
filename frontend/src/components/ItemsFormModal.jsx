@@ -2,9 +2,28 @@ import { useState, useEffect } from "react";
 import {
   addInventoryItem,
   fetchProviders,
-  // printBarcode,
+  printBarcode,
 } from "../services/api.js";
 import { getProfile } from "../services/users.js";
+
+const normalizeText = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+const getSheetValue = (row, ...headers) => {
+  const normalizedHeaders = headers.map(normalizeText);
+  const entry = Object.entries(row || {}).find(([header]) =>
+    normalizedHeaders.includes(normalizeText(header)),
+  );
+  return entry?.[1];
+};
+
+const getProviderName = (provider) =>
+  [provider?.first_name, provider?.last_name].filter(Boolean).join(" ").trim();
 
 function ItemsFormModal({
   isOpen,
@@ -19,6 +38,7 @@ function ItemsFormModal({
   const [items, setItems] = useState([]);
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
+  const [newItemCode, setNewItemCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sheetUrl, setSheetUrl] = useState("");
@@ -51,6 +71,7 @@ function ItemsFormModal({
       setItems([]);
       setNewItemName("");
       setNewItemPrice("");
+      setNewItemCode("");
       setError("");
       setPrintStatus("");
     }
@@ -70,6 +91,7 @@ function ItemsFormModal({
 
       try {
         await printBarcode(bc.codigo ?? bc);
+        okCount += 1;
 
         console.log("IMPRIMIO", bc.codigo ?? bc);
 
@@ -88,8 +110,8 @@ function ItemsFormModal({
 
   const handleAddItem = () => {
     if (!sheetUrl) {
-      if (!newItemName.trim() || !newItemPrice.toString().trim()) {
-        setError("Nombre y precio son obligatorios");
+      if (!newItemName.trim() || !newItemPrice.toString().trim() || !newItemCode.trim()) {
+        setError("Código, nombre y precio son obligatorios");
         return;
       }
     }
@@ -102,11 +124,17 @@ function ItemsFormModal({
 
     setItems((prev) => [
       ...prev,
-      { id: Date.now(), nombre: newItemName.trim(), precio: priceNum },
+      {
+        id: Date.now(),
+        codigo: newItemCode.trim(),
+        nombre: newItemName.trim(),
+        precio: priceNum,
+      },
     ]);
 
     setNewItemName("");
     setNewItemPrice("");
+    setNewItemCode("");
     setError("");
   };
 
@@ -120,9 +148,10 @@ function ItemsFormModal({
 
     let message = `Hola, te paso el detalle de las prendas:\n\n`;
     items.forEach((item) => {
-      message += `${item.nombre} - $${item.precio.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}\n`;
+      message += `${item.codigo} - ${item.nombre} - $${item.precio.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}\n`;
     });
-    message += `\n*Del valor de cada prenda el 60% sería para vos!*\n\n*Si se vende algo durante la semana te estaremos contactando el día Sábado para realizar la transferencia o nos avisas si lo retiras durante la semana!*`;
+    const percentage = Number(selectedProvider?.percentage ?? 60);
+    message += `\n*Del valor de cada prenda el ${percentage}% sería para vos!*\n\n*Si se vende algo durante la semana te estaremos contactando el día Sábado para realizar la transferencia o nos avisas si lo retiras durante la semana!*`;
     return message;
   };
 
@@ -144,13 +173,14 @@ function ItemsFormModal({
       let itemsToAdd;
       let result;
       if (!sheetUrl) {
-        const itemsToAdd = items.map((item) => ({
+        itemsToAdd = items.map((item) => ({
           nombre: item.nombre,
           precio: item.precio.toString(),
+          barcode: item.codigo,
           proveedora: selectedProvider?.id ?? null,
           orgId: selectedProvider?.organization_id ?? currentProfile?.organization_id,
-          providerName: selectedProvider?.first_name,
-          profile_id: currentProfile?.id ?? null,
+          providerName: selectedProvider?.first_name || "Mío",
+          profile_id: selectedProvider ? null : currentProfile?.id ?? null,
         }));
 
         result = await addInventoryItem(itemsToAdd);
@@ -163,15 +193,59 @@ function ItemsFormModal({
           `https://opensheet.elk.sh/${SHEET_ID}/${SHEET_NAME}`,
         );
         const data = await response.json();
-        console.log("Datos", data);
-        const itemsToAdd = data.map((row) => ({
-          nombre: row.Nombre,
-          precio: Number(row.Precio.toString().replace(",", ".")) * 1000,
-          proveedora: selectedProvider?.id ?? null,
-          orgId: selectedProvider?.organization_id ?? currentProfile?.organization_id,
-          providerName: selectedProvider?.first_name || selectedProvider?.name,
-          profile_id: currentProfile?.id ?? null,
-        }));
+        const providerList = Array.isArray(providers?.data)
+          ? providers.data
+          : Array.isArray(providers)
+            ? providers
+            : [];
+        itemsToAdd = data.map((row, index) => {
+          const barcode = String(getSheetValue(row, "Código", "Codigo") ?? "").trim();
+          const description = String(
+            getSheetValue(row, "Descripción", "Descripcion", "Nombre") ?? "",
+          ).trim();
+          const priceValue = String(getSheetValue(row, "Precio") ?? "")
+            .trim()
+            .replace(",", ".");
+          const price = Number(priceValue) * 1000;
+          const sheetProviderName = String(
+            getSheetValue(
+              row,
+              "Nombre de proveedora",
+              "Nombre proveedora",
+              "Proveedora",
+            ) ?? "",
+          ).trim();
+
+          if (!barcode || !description || !priceValue || !Number.isFinite(price)) {
+            throw new Error(
+              `Fila ${index + 2}: código, descripción y precio son obligatorios.`,
+            );
+          }
+
+          const sheetProvider = sheetProviderName
+            ? providerList.find(
+                (provider) =>
+                  normalizeText(getProviderName(provider) || provider?.name) ===
+                  normalizeText(sheetProviderName),
+              )
+            : null;
+          if (sheetProviderName && !sheetProvider) {
+            throw new Error(
+              `Fila ${index + 2}: no se encontró la proveedora "${sheetProviderName}".`,
+            );
+          }
+
+          const provider = sheetProvider || selectedProvider;
+          return {
+            nombre: description,
+            precio: price,
+            barcode,
+            proveedora: provider?.id ?? null,
+            orgId: provider?.organization_id ?? currentProfile?.organization_id,
+            providerName: getProviderName(provider) || provider?.name || "Mío",
+            profile_id: provider ? null : currentProfile?.id ?? null,
+          };
+        });
 
         result = await addInventoryItem(itemsToAdd);
 
@@ -181,6 +255,7 @@ function ItemsFormModal({
       setItems([]);
       setNewItemName("");
       setNewItemPrice("");
+      setNewItemCode("");
       setSelectedProvider(null);
       onItemsAdded?.();
       const whatsappLink = generateWhatsAppLink();
@@ -235,7 +310,7 @@ function ItemsFormModal({
             {/* Selección de proveedora */}
             <div>
               <label className="label" htmlFor="provider-select">
-                Proveedora <span style={{ color: "var(--danger)" }}>*</span>
+                Proveedora (opcional)
               </label>
               <select
                 id="provider-select"
@@ -297,7 +372,7 @@ function ItemsFormModal({
                     color: "var(--text-muted)",
                   }}
                 >
-                  Hoja "LOCAL MAXI" — columnas: Nombre, Precio.
+                  Hoja "LOCAL MAXI" — columnas: Código, Descripción, Precio, Nombre de proveedora.
                 </p>
               </div>
             </details>
@@ -306,10 +381,24 @@ function ItemsFormModal({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 140px",
+                gridTemplateColumns: "1fr 1fr 140px",
                 gap: "0.75rem",
               }}
             >
+              <div>
+                <label className="label" htmlFor="item-code">
+                  Código del producto
+                </label>
+                <input
+                  id="item-code"
+                  type="text"
+                  className="input"
+                  value={newItemCode}
+                  onChange={(e) => setNewItemCode(e.target.value)}
+                  placeholder="Ej: M312"
+                  disabled={loading}
+                />
+              </div>
               <div>
                 <label className="label" htmlFor="item-name">
                   Nombre del Producto
@@ -423,7 +512,7 @@ function ItemsFormModal({
                             fontSize: "0.8125rem",
                           }}
                         >
-                          ${item.precio.toLocaleString("es-AR")}
+                          {item.codigo} · ${item.precio.toLocaleString("es-AR")}
                         </p>
                       </div>
                       <button

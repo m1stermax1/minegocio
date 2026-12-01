@@ -72,16 +72,17 @@ export const addItemToInventory = async (preparedItems) => {
       .insert(payload)
       .select();
 
-    console.log("payload:", payload);
-    console.log("data:", data);
-    console.log("error:", error);
+    if (error) {
+      throw error;
+    }
 
     return {
       success: true,
       data,
     };
   } catch (err) {
-    console.error("Error ", err);
+    console.error("Error agregando productos al inventario:", err);
+    throw err;
   }
 };
 

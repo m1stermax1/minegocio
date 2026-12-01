@@ -6,7 +6,6 @@ import { google } from "googleapis";
 import dotenv from "dotenv";
 import { exec } from "child_process";
 import sharp from "sharp";
-import crypto from "crypto";
 import { parsePrice } from "../utils/parsePrice.js";
 
 dotenv.config();
@@ -654,6 +653,13 @@ export async function setInventoryRowStatus(rowIndex, estado, metodoPago, precio
 
 //Agregar items al excel y generar un codigo de barras
 export async function appendInventoryItems(items) {
+  const productCodes = items.map((item) =>
+    (item?.codigo ?? item?.barcode)?.toString().trim(),
+  );
+  if (productCodes.some((code) => !code)) {
+    throw new Error("Cada producto debe tener un código.");
+  }
+
   console.log("Items recibidos:", items.length);
   console.log(items);
   const { sheets, spreadsheetId } = await getSheetsClient();
@@ -684,9 +690,8 @@ export async function appendInventoryItems(items) {
   const generatedBarcodes = [];
   const values = [];
 
-  for (const item of items) {
-    // Código único más seguro
-    const codigo = `INV-${crypto.randomUUID().split("-")[0].toUpperCase()}`;
+  for (const [index, item] of items.entries()) {
+    const codigo = productCodes[index];
 
     // imprimir etiqueta
     // await generateBarcodeAndPrint(codigo);

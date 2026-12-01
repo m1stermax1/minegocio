@@ -19,7 +19,7 @@ const InventoryTable = forwardRef(function InventoryTable(
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [pendingItems, setPendingItems] = useState([
-    { nombre: "", precio: "", proveedora: "" },
+    { codigo: "", nombre: "", precio: "", proveedora: "" },
   ]);
   const [generatedBarcodes, setGeneratedBarcodes] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -41,7 +41,7 @@ const InventoryTable = forwardRef(function InventoryTable(
   useImperativeHandle(ref, () => ({
     openAddItemModal: () => {
       setFormError("");
-      setPendingItems([{ nombre: "", precio: "", proveedora: "" }]);
+      setPendingItems([{ codigo: "", nombre: "", precio: "", proveedora: "" }]);
       setGeneratedBarcodes([]);
       setShowModal(true);
     },
@@ -73,7 +73,7 @@ const InventoryTable = forwardRef(function InventoryTable(
 
   const openModal = () => {
     setFormError("");
-    setPendingItems([{ nombre: "", precio: "", proveedora: "" }]);
+    setPendingItems([{ codigo: "", nombre: "", precio: "", proveedora: "" }]);
     setShowModal(true);
   };
 
@@ -94,7 +94,7 @@ const InventoryTable = forwardRef(function InventoryTable(
     const lastProveedora = pendingItems[pendingItems.length - 1]?.proveedora || "";
     setPendingItems((prev) => [
       ...prev,
-      { nombre: "", precio: "", proveedora: lastProveedora },
+      { codigo: "", nombre: "", precio: "", proveedora: lastProveedora },
     ]);
   };
 
@@ -109,6 +109,7 @@ const InventoryTable = forwardRef(function InventoryTable(
     if (
       pendingItems.some(
         (item) =>
+          !item.codigo.trim() ||
           !item.nombre.trim() ||
           !item.precio.toString().trim() ||
           !item.proveedora.trim(),
@@ -123,6 +124,7 @@ const InventoryTable = forwardRef(function InventoryTable(
       if (Number.isNaN(precioNumero)) throw new Error("Precio inválido");
       return {
         nombre: item.nombre.trim(),
+        barcode: item.codigo.trim(),
         precio: precioNumero,
         proveedora: item.proveedora.trim(),
       };
@@ -396,22 +398,39 @@ const InventoryTable = forwardRef(function InventoryTable(
                       key={index}
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "1fr 140px 1fr max-content",
+                        gridTemplateColumns: "1fr 1fr 140px 1fr max-content",
                         gap: "0.5rem",
                         alignItems: "end",
                       }}
                     >
                       <div>
-                        <label className="label-muted">Nombre del producto</label>
+                        <label className="label-muted" htmlFor={`inventory-code-${index}`}>
+                          Código del producto
+                        </label>
                         <input
+                          id={`inventory-code-${index}`}
+                          className="input"
+                          value={item.codigo}
+                          onChange={(e) => handleItemChange(index, "codigo", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className="label-muted" htmlFor={`inventory-name-${index}`}>
+                          Nombre del producto
+                        </label>
+                        <input
+                          id={`inventory-name-${index}`}
                           className="input"
                           value={item.nombre}
                           onChange={(e) => handleItemChange(index, "nombre", e.target.value)}
                         />
                       </div>
                       <div>
-                        <label className="label-muted">Precio</label>
+                        <label className="label-muted" htmlFor={`inventory-price-${index}`}>
+                          Precio
+                        </label>
                         <input
+                          id={`inventory-price-${index}`}
                           className="input"
                           type="number"
                           step="0.01"
@@ -420,8 +439,11 @@ const InventoryTable = forwardRef(function InventoryTable(
                         />
                       </div>
                       <div>
-                        <label className="label-muted">Proveedora</label>
+                        <label className="label-muted" htmlFor={`inventory-provider-${index}`}>
+                          Proveedora
+                        </label>
                         <select
+                          id={`inventory-provider-${index}`}
                           className="select"
                           value={item.proveedora}
                           onChange={(e) =>

@@ -191,8 +191,25 @@ describe('SalesModal', () => {
         total_amout: 350,
         barcode: 'INV-AAA',
         orgId: 'org-1',
+        provider_percentage: 35,
       }),
     );
+  });
+
+  it('permite registrar una venta con tarjeta al precio sin descuento', async () => {
+    renderModal({ inventoryItems: [PROVIDER_ITEM] });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/Buscar producto/i), 'INV-AAA');
+    await user.click(screen.getByRole('button', { name: /Tarjeta/i }));
+    await user.click(screen.getByRole('button', { name: /Cargar venta/i }));
+
+    await waitFor(() => {
+      expect(createSale).toHaveBeenCalledWith(
+        expect.objectContaining({ totalSale: 1000, metodoPago: 'tarjeta' }),
+      );
+    });
+    expect(createInvoices).not.toHaveBeenCalled();
   });
 
   it('item MÍO (con profile_id): NO llama createPayments', async () => {

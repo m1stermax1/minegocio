@@ -4,7 +4,6 @@ import { fileURLToPath } from "url";
 import fs from "fs";
 import bwipjs from "bwip-js";
 import sharp from "sharp";
-import crypto from "crypto";
 import { exec } from "child_process";
 import {
   getProvidersData,
@@ -193,7 +192,7 @@ router.post("/add", async (req, res) => {
   const preparedItems = [];
   const generatedBarcodes = [];
   for (const item of items) {
-    const codigo = `INV${crypto.randomUUID().split("-")[0].toUpperCase()}`;
+    const codigo = item?.barcode?.toString().trim();
     const nombre = item?.nombre?.toString().trim();
     const precio = item?.precio?.toString().trim();
     const proveedora = item?.proveedora?.toString().trim();
@@ -201,10 +200,9 @@ router.post("/add", async (req, res) => {
     const orgId = item?.orgId;
     const providerName = item?.providerName;
 
-    if (!nombre || !precio) {
+    if (!codigo || !nombre || !precio) {
       return res.status(400).json({
-        error:
-          "Campos inválidos. nombre, precio y proveedora son obligatorios.",
+        error: "Campos inválidos. código, nombre y precio son obligatorios.",
       });
     }
 
@@ -236,6 +234,9 @@ router.post("/add", async (req, res) => {
     });
   } catch (error) {
     console.error("Error agregando item en Sheets:", error);
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "Ese código ya existe en el inventario." });
+    }
     res.status(500).json({ error: "No se pudo agregar el item" });
   }
 });
